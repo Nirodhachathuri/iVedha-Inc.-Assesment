@@ -1,6 +1,6 @@
 ## Assignment
 
-### Assumptions
+##### Assumptions
 
 - "rbcapp1" is a critical application depending on `httpd`, `rabbitmq`, and `postgresql`.
 - If any of these services are down, `rbcapp1` is considered "DOWN".
