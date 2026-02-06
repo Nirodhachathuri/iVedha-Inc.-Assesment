@@ -1,0 +1,50 @@
+---
+- name: Infrastructure Management Assignment
+  hosts: all
+  gather_facts: yes
+  vars:
+    email_recipient: "admin@example.com"
+    # The REST endpoint from TEST 1
+    health_url: "http://localhost:5050/healthcheck"
+
+  tasks:
+    # --- ACTION: verify_install ---
+    - name: Verify and Install httpd (Web Servers Only)
+      when: task_action == "verify_install" and inventory_hostname in groups['web_servers']
+      block:
+        - name: Check if httpd is installed
+          command: which httpd
+          register: check_result
+          ignore_errors: yes
+
+        - name: Install httpd (Simulated for assignment)
+          debug:
+            msg: "Installing httpd on {{ inventory_hostname }}..."
+          when: check_result.rc != 0
+
+    # --- ACTION: check-disk ---
+    - name: Check Disk Usage
+      when: task_action == "check-disk"
+      block:
+        - name: Get root disk usage percentage
+          shell: df / | tail -1 | awk '{print $5}' | sed 's/%//'
+          register: disk_p
+
+        - name: Alert if disk usage is above 80%
+          debug:
+            msg: "ALERT: Disk usage is {{ disk_p.stdout }}% on {{ inventory_hostname }}. Sending email to {{ email_recipient }}."
+          when: disk_p.stdout | int > 80
+
+    # --- ACTION: check-status ---
+    - name: Check Application Health via REST API
+      when: task_action == "check-status"
+      uri:
+        url: "{{ health_url }}"
+        method: GET
+        return_content: yes
+      register: api_response
+
+    - name: Report Application Status
+      debug:
+        var: api_response.json
+      when: task_action == "check-status"
